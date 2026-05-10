@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Investment Strategy — Portfolio Overview</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2027;
+    --panel-2: #232b35;
+    --border: #2d3742;
+    --text: #e6edf3;
+    --muted: #8b98a5;
+    --accent: #4ade80;
+    --accent-2: #60a5fa;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --bar-bg: #2d3742;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --panel-2: #f1f4f8;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #16a34a;
+      --accent-2: #2563eb;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --bar-bg: #e2e8f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  h2 {
+    font-size: 18px; margin: 0 0 14px;
+    letter-spacing: -0.005em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2::before {
+    content: ""; width: 3px; height: 16px;
+    background: var(--accent); border-radius: 2px;
+  }
+  section { margin-bottom: 28px; }
+
+  /* Top stat strip */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat .label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .stat .value {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stat .value small { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+  /* Card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 760px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  /* Allocation rows w/ bars */
+  .alloc-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 60px;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .alloc-row:last-child { border-bottom: 0; }
+  .alloc-row .ticker {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .alloc-row .ticker a, .etf .ticker a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dashed var(--muted);
+  }
+  .alloc-row .ticker a:hover, .etf .ticker a:hover {
+    color: var(--accent-2);
+    border-bottom-color: var(--accent-2);
+  }
+  .alloc-row .ticker a::after, .etf .ticker a::after {
+    content: " ↗";
+    font-size: 10px;
+    color: var(--muted);
+    border: none;
+  }
+  .alloc-row .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .alloc-row .pct {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .bar {
+    height: 8px;
+    background: var(--bar-bg);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 4px;
+  }
+
+  /* Generic bar list */
+  .barlist .row {
+    display: grid;
+    grid-template-columns: 1fr 80px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  .barlist .row .name { font-size: 13px; }
+  .barlist .row .val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .barlist .barwrap {
+    grid-column: 1 / -1;
+    height: 6px;
+    background: var(--bar-bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 2px;
+    margin-bottom: 4px;
+  }
+  .barlist .barwrap > span {
+    display: block; height: 100%;
+    background: var(--accent-2);
+    border-radius: 3px;
+  }
+  .barlist .barwrap > span.alt { background: var(--accent); }
+  .barlist .barwrap > span.warn { background: var(--warn); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+
+  /* Pills */
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .pill.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+  .pill.watch { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, var(--border)); }
+  .pill.risk { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
+
+  /* ETF role cards */
+  .etfs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .etf {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .etf .head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .etf .ticker {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .etf .alloc {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .etf .desc { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
+  /* Projection */
+  .proj td.growth { color: var(--accent); }
+
+  /* Footer note */
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .toc {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 24px;
+  }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .toc a:hover { color: var(--text); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Investment Strategy — Portfolio Overview</h1>
+    <div class="subtitle">Last updated April 2026 · 20+ year horizon · Growth-focused, tax-efficient accumulation</div>
+  </header>
+
+  <nav class="toc">
+    <a href="#snapshot">Snapshot</a>
+    <a href="#allocation">Allocation</a>
+    <a href="#geography">Geography</a>
+    <a href="#sector">Sector</a>
+    <a href="#cap">Cap size</a>
+    <a href="#currency">Currency</a>
+    <a href="#fees">Fees</a>
+    <a href="#etfs">ETFs</a>
+    <a href="#location">Asset location</a>
+    <a href="#rebalance">Rebalancing</a>
+    <a href="#projection">Projection</a>
+  </nav>
+
+  <section id="snapshot" class="stats">
+    <div class="stat">
+      <div class="label">Monthly contribution</div>
+      <div class="value">$2,000</div>
+    </div>
+    <div class="stat">
+      <div class="label">Target return</div>
+      <div class="value">~10% <small>p.a.</small></div>
+    </div>
+    <div class="stat">
+      <div class="label">Horizon</div>
+      <div class="value">20+ <small>years</small></div>
+    </div>
+    <div class="stat">
+      <div class="label">Weighted MER</div>
+      <div class="value">0.12% <small>p.a.</small></div>
+    </div>
+    <div class="stat">
+      <div class="label">Holdings</div>
+      <div class="value">6 <small>ETFs</small></div>
+    </div>
+    <div class="stat">
+      <div class="label">Broker</div>
+      <div class="value" style="font-size:16px;">Superhero <small>→ IBKR?</small></div>
+    </div>
+  </section>
+
+  <section id="allocation">
+    <h2>Portfolio Allocation</h2>
+    <div class="card">
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.blackrock.com/au/individual/products/275304/ishares-s-p-500-etf" target="_blank" rel="noopener">IVV.AU</a></div>
+          <div class="meta">S&amp;P 500 · iShares · 0.04% MER</div>
+        </div>
+        <div class="bar"><span style="width:35%"></span></div>
+        <div class="pct">35.0%</div>
+      </div>
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=0991" target="_blank" rel="noopener">VEU.AU</a></div>
+          <div class="meta">All-World ex-US · Vanguard · 0.04% MER</div>
+        </div>
+        <div class="bar"><span style="width:22.5%"></span></div>
+        <div class="pct">22.5%</div>
+      </div>
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=8227" target="_blank" rel="noopener">VISM.AU</a></div>
+          <div class="meta">Int'l Small Caps · Vanguard · 0.32% MER</div>
+        </div>
+        <div class="bar"><span style="width:15%"></span></div>
+        <div class="pct">15.0%</div>
+      </div>
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.blackrock.com/au/individual/products/251852/ishares-core-s-and-p-asx-200-etf" target="_blank" rel="noopener">IOZ.AU</a></div>
+          <div class="meta">ASX 200 · iShares · 0.05% MER · <span class="pill watch">moved to super</span></div>
+        </div>
+        <div class="bar"><span style="width:12.5%"></span></div>
+        <div class="pct">12.5%</div>
+      </div>
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.vaneck.com.au/etf/equity/ifra/snapshot/" target="_blank" rel="noopener">IFRA.AU</a></div>
+          <div class="meta">Global Infra (AUD-hedged) · VanEck · 0.20% MER</div>
+        </div>
+        <div class="bar"><span style="width:10%"></span></div>
+        <div class="pct">10.0%</div>
+      </div>
+      <div class="alloc-row">
+        <div>
+          <div class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=8204" target="_blank" rel="noopener">VGE.AU</a></div>
+          <div class="meta">Emerging Markets · Vanguard · 0.48% MER</div>
+        </div>
+        <div class="bar"><span style="width:5%"></span></div>
+        <div class="pct">5.0%</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section id="geography">
+      <h2>Geographic Exposure</h2>
+      <div class="card barlist">
+        <div class="row"><span class="name">United States</span><span class="val">50.5%</span><span class="barwrap"><span style="width:100%"></span></span></div>
+        <div class="row"><span class="name">Australia</span><span class="val">13.4%</span><span class="barwrap"><span style="width:26.5%"></span></span></div>
+        <div class="row"><span class="name">Japan</span><span class="val">5.4%</span><span class="barwrap"><span style="width:10.7%"></span></span></div>
+        <div class="row"><span class="name">Canada</span><span class="val">3.5%</span><span class="barwrap"><span style="width:6.9%"></span></span></div>
+        <div class="row"><span class="name">China</span><span class="val">3.5%</span><span class="barwrap"><span style="width:6.9%"></span></span></div>
+        <div class="row"><span class="name">Taiwan</span><span class="val">2.7%</span><span class="barwrap"><span style="width:5.3%"></span></span></div>
+        <div class="row"><span class="name">United Kingdom</span><span class="val">2.6%</span><span class="barwrap"><span style="width:5.1%"></span></span></div>
+        <div class="row"><span class="name">India</span><span class="val">2.0%</span><span class="barwrap"><span style="width:4.0%"></span></span></div>
+        <div class="row"><span class="name">Switzerland</span><span class="val">1.5%</span><span class="barwrap"><span style="width:3.0%"></span></span></div>
+        <div class="row"><span class="name">Germany</span><span class="val">1.5%</span><span class="barwrap"><span style="width:3.0%"></span></span></div>
+        <div class="row"><span class="name">France</span><span class="val">1.4%</span><span class="barwrap"><span style="width:2.8%"></span></span></div>
+        <div class="row"><span class="name">Other (40+ countries)</span><span class="val">12.0%</span><span class="barwrap"><span class="alt" style="width:23.8%"></span></span></div>
+      </div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="card" style="padding:12px 14px;">
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;">Developed</div>
+          <div style="font-size:20px;font-weight:600;">88.5%</div>
+        </div>
+        <div class="card" style="padding:12px 14px;">
+          <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;">Emerging</div>
+          <div style="font-size:20px;font-weight:600;">11.5%</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sector">
+      <h2>Sector Exposure</h2>
+      <div class="card barlist">
+        <div class="row"><span class="name">Technology</span><span class="val">18.1%</span><span class="barwrap"><span class="warn" style="width:100%"></span></span></div>
+        <div class="row"><span class="name">Financials</span><span class="val">16.9%</span><span class="barwrap"><span class="warn" style="width:93%"></span></span></div>
+        <div class="row"><span class="name">Industrials</span><span class="val">13.9%</span><span class="barwrap"><span style="width:77%"></span></span></div>
+        <div class="row"><span class="name">Consumer Discretionary</span><span class="val">8.8%</span><span class="barwrap"><span style="width:48%"></span></span></div>
+        <div class="row"><span class="name">Healthcare</span><span class="val">7.3%</span><span class="barwrap"><span style="width:40%"></span></span></div>
+        <div class="row"><span class="name">Utilities</span><span class="val">7.3%</span><span class="barwrap"><span style="width:40%"></span></span></div>
+        <div class="row"><span class="name">Materials</span><span class="val">6.9%</span><span class="barwrap"><span style="width:38%"></span></span></div>
+        <div class="row"><span class="name">Communication Services</span><span class="val">6.4%</span><span class="barwrap"><span style="width:35%"></span></span></div>
+        <div class="row"><span class="name">Energy</span><span class="val">5.0%</span><span class="barwrap"><span style="width:27%"></span></span></div>
+        <div class="row"><span class="name">Consumer Staples</span><span class="val">4.6%</span><span class="barwrap"><span style="width:25%"></span></span></div>
+        <div class="row"><span class="name">Real Estate</span><span class="val">3.8%</span><span class="barwrap"><span style="width:21%"></span></span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section id="cap">
+      <h2>Market Cap</h2>
+      <div class="card barlist">
+        <div class="row"><span class="name">Large cap</span><span class="val">~70%</span><span class="barwrap"><span style="width:100%"></span></span></div>
+        <div class="row"><span class="name">Mid cap</span><span class="val">~15%</span><span class="barwrap"><span class="alt" style="width:21%"></span></span></div>
+        <div class="row"><span class="name">Small cap</span><span class="val">~15%</span><span class="barwrap"><span class="alt" style="width:21%"></span></span></div>
+      </div>
+    </section>
+
+    <section id="currency">
+      <h2>Currency</h2>
+      <div class="card barlist">
+        <div class="row"><span class="name">USD <span class="pill">unhedged</span></span><span class="val">50.5%</span><span class="barwrap"><span style="width:100%"></span></span></div>
+        <div class="row"><span class="name">AUD <span class="pill ok">native</span></span><span class="val">13.4%</span><span class="barwrap"><span class="alt" style="width:26.5%"></span></span></div>
+        <div class="row"><span class="name">AUD-hedged (IFRA)</span><span class="val">10.0%</span><span class="barwrap"><span class="alt" style="width:19.8%"></span></span></div>
+        <div class="row"><span class="name">JPY</span><span class="val">5.4%</span><span class="barwrap"><span style="width:10.7%"></span></span></div>
+        <div class="row"><span class="name">EUR</span><span class="val">4.5%</span><span class="barwrap"><span style="width:8.9%"></span></span></div>
+        <div class="row"><span class="name">GBP</span><span class="val">2.6%</span><span class="barwrap"><span style="width:5.1%"></span></span></div>
+        <div class="row"><span class="name">Other (CNY, TWD, INR, …)</span><span class="val">13.6%</span><span class="barwrap"><span style="width:26.9%"></span></span></div>
+      </div>
+    </section>
+  </div>
+
+  <section id="fees">
+    <h2>Fee Analysis</h2>
+    <div class="grid-2">
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>ETF</th><th class="num">MER</th><th class="num">Cost / $10K</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>IVV.AU</td><td class="num">0.04%</td><td class="num">$4.00</td></tr>
+            <tr><td>VEU.AU</td><td class="num">0.04%</td><td class="num">$4.00</td></tr>
+            <tr><td>IOZ.AU</td><td class="num">0.05%</td><td class="num">$5.00</td></tr>
+            <tr><td>IFRA.AU</td><td class="num">0.20%</td><td class="num">$20.00</td></tr>
+            <tr><td>VISM.AU</td><td class="num">0.32%</td><td class="num">$32.00</td></tr>
+            <tr><td>VGE.AU</td><td class="num">0.48%</td><td class="num">$48.00</td></tr>
+            <tr><td><strong>Weighted</strong></td><td class="num"><strong>~0.12%</strong></td><td class="num"><strong>$12.00</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>Year</th><th class="num">Portfolio</th><th class="num">Annual fees</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>5</td><td class="num">~$155K</td><td class="num">~$186</td></tr>
+            <tr><td>10</td><td class="num">~$410K</td><td class="num">~$492</td></tr>
+            <tr><td>15</td><td class="num">~$830K</td><td class="num">~$996</td></tr>
+            <tr><td>20</td><td class="num">~$1.53M</td><td class="num">~$1,836</td></tr>
+          </tbody>
+        </table>
+        <div style="color:var(--muted);font-size:12px;margin-top:10px;">
+          Well below 0.20–0.50% typical of ASX ETF portfolios.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="etfs">
+    <h2>ETF Roles</h2>
+    <div class="etfs">
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.blackrock.com/au/individual/products/275304/ishares-s-p-500-etf" target="_blank" rel="noopener">IVV.AU</a></span><span class="alloc">35.0%</span></div>
+        <div class="desc"><strong>Core US large cap.</strong> 500 largest US companies. Near-free at 0.04% MER. Tech-heavy (~32%).</div>
+      </div>
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=0991" target="_blank" rel="noopener">VEU.AU</a></span><span class="alloc">22.5%</span></div>
+        <div class="desc"><strong>International diversification.</strong> 3,500+ stocks ex-US, includes ~25% EM internally. Balanced sector mix.</div>
+      </div>
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=8227" target="_blank" rel="noopener">VISM.AU</a></span><span class="alloc">15.0%</span></div>
+        <div class="desc"><strong>Small-cap premium.</strong> ~4,000 international small caps. Zero overlap with IVV — different size factor.</div>
+      </div>
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.blackrock.com/au/individual/products/251852/ishares-core-s-and-p-asx-200-etf" target="_blank" rel="noopener">IOZ.AU</a></span><span class="alloc">12.5%</span></div>
+        <div class="desc"><strong>Australian home bias.</strong> ASX 200. Now held via Hostplus (Australian Shares – Indexed) for franking efficiency.</div>
+      </div>
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.vaneck.com.au/etf/equity/ifra/snapshot/" target="_blank" rel="noopener">IFRA.AU</a></span><span class="alloc">10.0%</span></div>
+        <div class="desc"><strong>Infra &amp; inflation hedge.</strong> ~136 global infrastructure names, AUD-hedged. Defensive, uncorrelated.</div>
+      </div>
+      <div class="etf">
+        <div class="head"><span class="ticker"><a href="https://www.vanguard.com.au/personal/invest-with-us/etf?portId=8204" target="_blank" rel="noopener">VGE.AU</a></span><span class="alloc">5.0%</span></div>
+        <div class="desc"><strong>Emerging markets tilt.</strong> ~5,600 stocks; China ~30%, Taiwan ~26%, India ~17%. Higher vol, capped at 5%.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="location">
+    <h2>Asset Location — Super vs IBKR</h2>
+    <div class="card">
+      <p style="margin-top:0;color:var(--muted);font-size:13px;">
+        Australian sleeve relocated from IBKR to super (Hostplus). Franking credits @ 15% super tax = net refund.
+        Concessional contributions save ~24% on contribution. IBKR remainder skewed to capital growth (50% CGT discount).
+      </p>
+      <table>
+        <thead>
+          <tr><th>Hostplus option</th><th class="num">Allocation</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Indexed High Growth</td><td class="num">95%</td><td>Globally diversified core (~0.08% fee)</td></tr>
+          <tr><td>Australian Shares – Indexed</td><td class="num">5%</td><td>AU sleeve (~0.02% fee)</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);">
+        CHOICE Plus deferred — break-even at ~$45K AU sleeve (8–12+ years out).
+      </div>
+    </div>
+  </section>
+
+  <section id="rebalance">
+    <h2>Rebalancing Bands</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>ETF</th><th class="num">Target</th><th class="num">Band</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>IVV.AU</td><td class="num">35.0%</td><td class="num">30–40%</td><td>Redirect contributions</td></tr>
+          <tr><td>VEU.AU</td><td class="num">22.5%</td><td class="num">18–27%</td><td>Redirect contributions</td></tr>
+          <tr><td>VISM.AU</td><td class="num">15.0%</td><td class="num">11–19%</td><td>Redirect contributions</td></tr>
+          <tr><td>IOZ.AU</td><td class="num">12.5%</td><td class="num">9–16%</td><td>Redirect contributions</td></tr>
+          <tr><td>IFRA.AU</td><td class="num">10.0%</td><td class="num">7–13%</td><td>Redirect contributions</td></tr>
+          <tr><td>VGE.AU</td><td class="num">5.0%</td><td class="num">3–7%</td><td>Redirect contributions</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);">
+        Hard rebalance only if drift &gt; ±5% or during crash (buy the dip). Avoid CGT-triggering sales.
+      </div>
+    </div>
+  </section>
+
+  <section id="projection">
+    <h2>20-Year Projection (IBKR only, $2K/mo @ 10%)</h2>
+    <div class="card">
+      <table class="proj">
+        <thead>
+          <tr><th>Year</th><th class="num">Contributed</th><th class="num">Estimated value</th><th class="num">Growth</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="num">$24,000</td><td class="num">~$25,300</td><td class="num growth">+$1,300</td></tr>
+          <tr><td>5</td><td class="num">$120,000</td><td class="num">~$155,000</td><td class="num growth">+$35,000</td></tr>
+          <tr><td>10</td><td class="num">$240,000</td><td class="num">~$410,000</td><td class="num growth">+$170,000</td></tr>
+          <tr><td>15</td><td class="num">$360,000</td><td class="num">~$830,000</td><td class="num growth">+$470,000</td></tr>
+          <tr><td>20</td><td class="num">$480,000</td><td class="num">~$1,530,000</td><td class="num growth">+$1,050,000</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:12px;font-size:13px;">
+        At year 20, 4% sustainable withdrawal ≈ <strong>$61,000/yr</strong> supplemental income. Super balance tracked separately — combined wealth materially higher.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Generated from <code>investment-strategy.md</code> (April 2026). Review annually or on material change in income, markets, life events, or tax law.
+  </footer>
+
+</div>
+</body>
+</html>
